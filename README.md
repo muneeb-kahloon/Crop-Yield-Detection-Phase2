@@ -1,42 +1,48 @@
-# AgriVision AI — Phase 2
+# AgriVision AI — Phase 1 + Phase 2
 
-A Streamlit application for ML-based crop recommendation using a scikit-learn Random Forest pipeline.
+Combined Streamlit application integrating the core Phase 1 smart-agriculture tools with the Phase 2 scikit-learn crop recommendation workflow.
 
 ## Run locally
 
 ```bash
 python -m venv .venv
-# Windows:
-.venv\Scripts\activate
-# macOS/Linux:
+# Windows PowerShell
+.venv\Scripts\Activate.ps1
+# macOS/Linux
 source .venv/bin/activate
-
 pip install -r requirements.txt
 streamlit run app.py
 ```
 
-## Deploy on Streamlit Community Cloud
+## Streamlit Community Cloud
 
-1. Push this repository to GitHub.
-2. Open https://share.streamlit.io/ and sign in with GitHub.
-3. Select **New app**.
-4. Choose repository `muneeb-kahloon/Crop-Yield-Detection-Phase2`.
-5. Select branch `main`.
-6. Set **Main file path** to `app.py`.
-7. Select **Deploy**. Streamlit Cloud installs dependencies from `requirements.txt`.
+- Repository: `muneeb-kahloon/Crop-Yield-Detection-Phase2`
+- Branch: `main`
+- Main file: `app.py`
+- Dependencies: `requirements.txt`
 
-No API key or `.env` file is required for this Phase 2 app.
+No API key is needed for the core app. Optional live weather requires an `OPENWEATHER_API_KEY` value in Streamlit Secrets. Without it, weather advice uses manually entered values.
 
-## Project files
+## Included Phase 1 modules
 
-- `app.py` — Streamlit entry point
-- `modules/phase2_model.py` — preprocessing, training, and prediction logic
-- `modules/sklearn_pipeline.py` — model training and prediction UI
-- `database/crop_recommendation.csv` — bundled demo dataset
-- `src/train_sklearn.py` — command-line training script
+- EDA and agronomic database dashboard
+- Crop suitability guidance
+- Soil pH and fertilizer guidance
+- Weather and climate advisory
+- Rule-based farming assistant
+- Disease metadata
 
-The app can train its model from the UI. The trained model is saved under `models/`.
+**Disease image prediction is not enabled in this build:** the original TensorFlow `.h5` model asset is not included. It requires that model file plus a compatible TensorFlow runtime and deployment testing.
 
-## Data limitation
+## Phase 2
 
-The bundled CSV is synthetic demonstration data. Metrics calculated from it are for demonstrating the ML workflow only and must not be presented as validated real-world agricultural performance. Replace it with properly sourced and field-validated observations for real use.
+- scikit-learn preprocessing pipeline and Random Forest classifier
+- Train/retrain from the Streamlit interface
+- Manual crop prediction and class-score ranking
+- Held-out evaluation metrics
+
+The app creates `models/crop_sklearn_pipeline.joblib` and `database/sklearn_metrics.json` when training is run. Streamlit Cloud's filesystem is ephemeral, so retrain after a fresh deployment/restart if the model file is missing.
+
+## Data note
+
+The bundled `database/crop_recommendation.csv` is synthetic demonstration data. Accuracy and F1 scores are demonstration metrics only, not validated agricultural performance. Do not use them as field-validated recommendations.
