@@ -1,48 +1,48 @@
 # AgriVision AI — Phase 1 + Phase 2
 
-Combined Streamlit application integrating the core Phase 1 smart-agriculture tools with the Phase 2 scikit-learn crop recommendation workflow.
+Integrated Streamlit application following the original PlantVillage image-classification workflow.
 
-## Run locally
+## Workflow
 
-```bash
-python -m venv .venv
-# Windows PowerShell
-.venv\Scripts\Activate.ps1
-# macOS/Linux
-source .venv/bin/activate
-pip install -r requirements.txt
-streamlit run app.py
-```
+1. **Phase 1 — ETL & EDA**
+   - Upload the PlantVillage dataset as a ZIP with one folder per crop/disease class, or place it locally under data/raw/PlantVillage.
+   - Verify images and skip corrupted files.
+   - Copy valid images into data/processed/PlantVillage without deleting originals.
+   - Generate class_distribution.csv, class_distribution.png, sample_images_grid.png and database/etl_eda_report.json.
+
+2. **Phase 2 — Training**
+   - Train a MobileNetV2 transfer-learning classifier using only Phase 1 cleaned images.
+   - The MobileNetV2 feature extractor starts with ImageNet weights and is frozen; a new classification head is trained for PlantVillage classes.
+   - Save the model to models/plantvillage_mobilenetv2.keras and class labels to database/class_indices.json.
+
+3. **Prediction**
+   - Upload a leaf image and view the predicted class, confidence and top-five classes.
+
+## Run locally (Windows PowerShell)
+
+    python -m venv .venv
+    .venv\Scripts\Activate.ps1
+    python -m pip install --upgrade pip
+    pip install -r requirements.txt
+    streamlit run app.py
 
 ## Streamlit Community Cloud
 
-- Repository: `muneeb-kahloon/Crop-Yield-Detection-Phase2`
-- Branch: `main`
-- Main file: `app.py`
-- Dependencies: `requirements.txt`
+- Repository: muneeb-kahloon/Crop-Yield-Detection-Phase2
+- Branch: main
+- Main file: app.py
+- Dependencies: requirements.txt
 
-No API key is needed for the core app. Optional live weather requires an `OPENWEATHER_API_KEY` value in Streamlit Secrets. Without it, weather advice uses manually entered values.
+No API key is required for ETL, EDA, model training or image prediction. MobileNetV2 downloads public pretrained ImageNet weights when training starts; this does not require an API key.
 
-## Included Phase 1 modules
+## Dataset and deployment notes
 
-- EDA and agronomic database dashboard
-- Crop suitability guidance
-- Soil pH and fertilizer guidance
-- Weather and climate advisory
-- Rule-based farming assistant
-- Disease metadata
+The PlantVillage dataset is not bundled because it can be large. Upload a ZIP through Phase 1. Its extracted structure must contain class folders with images inside. For local runs, extract it under data/raw/PlantVillage.
 
-**Disease image prediction is not enabled in this build:** the original TensorFlow `.h5` model asset is not included. It requires that model file plus a compatible TensorFlow runtime and deployment testing.
+Streamlit Community Cloud has resource, upload-size and temporary-filesystem limits. Large datasets or long CPU training jobs may exceed those limits. Files created during a Cloud session are not durable across restarts. For large-scale training, run ETL/training locally and deploy with the trained model artifact or use suitable external storage/compute.
 
-## Phase 2
+## Important limitations
 
-- scikit-learn preprocessing pipeline and Random Forest classifier
-- Train/retrain from the Streamlit interface
-- Manual crop prediction and class-score ranking
-- Held-out evaluation metrics
-
-The app creates `models/crop_sklearn_pipeline.joblib` and `database/sklearn_metrics.json` when training is run. Streamlit Cloud's filesystem is ephemeral, so retrain after a fresh deployment/restart if the model file is missing.
-
-## Data note
-
-The bundled `database/crop_recommendation.csv` is synthetic demonstration data. Accuracy and F1 scores are demonstration metrics only, not validated agricultural performance. Do not use them as field-validated recommendations.
+- PlantVillage labels are dataset categories; predictions are not a substitute for expert plant pathology diagnosis.
+- Validation accuracy is based on a random validation split and is not field-validated performance.
+- This workflow classifies crop/disease image categories; it does not estimate agricultural yield.
