@@ -971,64 +971,76 @@ elif "Phase 1 Dataset ETL" in nav_key:
 
 # PHASE 2 — MODEL TRAINING & PREDICTION
 elif "Phase 2 Model Training & Prediction" in nav_key:
-    st.title("🧠 Phase 2 — MobileNetV2 Training & Prediction")
-    cleaned=PROCESSED_ROOT/"PlantVillage"
-    if not cleaned.exists() or not any(p.is_dir() for p in cleaned.iterdir()):
-        st.info("This is a separate image-model workflow. It does not use the crop recommendation CSV.")
-        uploaded_images_zip = st.file_uploader(
-            "Optional PlantVillage image dataset ZIP (image workflow only)",
-            type=["zip"], key="phase2_plantvillage_images_zip"
-        )
-        if uploaded_images_zip is not None and st.button("Extract PlantVillage images", type="primary"):
-            try:
-                with st.spinner("Extracting and validating the PlantVillage image folders..."):
-                    image_source = extract_dataset_zip(uploaded_images_zip)
-                    image_report = run_etl_and_eda(image_source)
-                st.success(f"Prepared {image_report['valid_images']:,} images across {image_report['classes']} classes.")
-                st.rerun()
-            except Exception as exc:
-                st.error(f"PlantVillage image preparation failed: {exc}")
-    if cleaned.exists() and any(p.is_dir() for p in cleaned.iterdir()):
-        st.success("Separate PlantVillage image dataset detected.")
-        epochs=st.slider("Training epochs",1,15,5,key="phase2_epochs")
-        batch=st.select_slider("Batch size",options=[8,16,32],value=16,key="phase2_batch")
-        if st.button("Train MobileNetV2 model",type="primary"):
-            try:
-                with st.spinner("Training model; duration depends on available CPU and RAM..."):
-                    metrics=train_mobilenetv2(epochs=epochs,batch_size=batch)
-                st.session_state.phase2_metrics=metrics
-                st.success("Model training completed and saved.")
-            except Exception as exc:
-                st.error(f"Training failed: {exc}")
-        metrics=st.session_state.get("phase2_metrics")
-        metrics_path=Path(__file__).resolve().parent/"database"/"image_model_metrics.json"
-        if metrics is None and metrics_path.exists():
-            try: metrics=json.loads(metrics_path.read_text(encoding="utf-8"))
-            except Exception: metrics=None
-        if metrics:
-            cc=st.columns(4)
-            cc[0].metric("Training accuracy",f"{metrics.get('final_training_accuracy',0):.2%}")
-            cc[1].metric("Validation accuracy",f"{metrics.get('final_validation_accuracy',0):.2%}")
-            cc[2].metric("Training loss",f"{metrics.get('final_training_loss',0):.4f}")
-            cc[3].metric("Validation loss",f"{metrics.get('final_validation_loss',0):.4f}")
-            hist=metrics.get("history",{})
-            if hist.get("accuracy"):
-                st.subheader("Accuracy by epoch")
-                st.line_chart(pd.DataFrame({"Training":hist.get("accuracy",[]),"Validation":hist.get("val_accuracy",[])},index=range(1,len(hist.get("accuracy",[]))+1)))
-            if hist.get("loss"):
-                st.subheader("Loss by epoch")
-                st.line_chart(pd.DataFrame({"Training":hist.get("loss",[]),"Validation":hist.get("val_loss",[])},index=range(1,len(hist.get("loss",[]))+1)))
+    st.title("🧠 Phase 2 — Crop Model Training & Prediction")
+    st.markdown("""
+        Train the crop recommendation model using the **cleaned dataset produced by Phase 1 ETL**.
+        After training, enter new soil and weather measurements to receive crop predictions.
+    """)
+    st.info("Training source: database/crop_recommendation.csv → same validation and cleaning function used by Phase 1.")
+
+    from modules.crop_model import train_crop_model, predict_crop, FEATURES
+
+    if "crop_tabular_model" not in st.session_state:
+        st.session_state["crop_tabular_model"] = None
+    if "crop_tabular_metrics" not in st.session_state:
+        st.session_state["crop_tabular_metrics"] = None
+    if st.button("🚀 Train Crop Recommendation Model", type="primary", key="train_cleaned_csv_model"):
+        try:
+            with st.spinner("Running CSV ETL, splitting cleaned data and training Random Forest..."):
+                model, metrics, cleaned_df = train_crop_model()
+            st.session_state["crop_tabular_model"] = model
+            st.session_state["crop_tabular_metrics"] = metrics
+            st.session_state["crop_tabular_cleaned_df"] = cleaned_df
+            st.success("Model trained successfully using the cleaned ETL dataset.")
+        except Exception as exc:
+            st.error(f"Model training failed: {exc}")
+
+    metrics = st.session_state.get("crop_tabular_metrics")
+    if metrics:
+        st.subheader("Training results")
+        m1, m2, m3 = st.columns(3)
+        m1.metric("Test accuracy", f'{metrics["accuracy"]:.2%}')
+        m2.metric("Training records", f'{metrics["train_rows"]:,}')
+        m3.metric("Testing records", f'{metrics["test_rows"]:,}')
+        st.caption(f'Model trained from {metrics["source"]} after cleaning {metrics["clean_rows"]:,} records.')
+        with st.expander("Detailed classification report"):
+            report = pd.DataFrame(metrics["report"]).transpose()
+            st.dataframe(report.round(3), use_container_width=True)
+
         st.divider()
-        leaf=st.file_uploader("Upload leaf image for prediction",type=["jpg","jpeg","png","webp"],key="phase2_leaf")
-        if leaf is not None:
-            st.image(leaf,width=320)
-            if st.button("Predict crop/disease class",type="primary"):
-                try:
-                    leaf.seek(0)
-                    result=predict_leaf_image(leaf)
-                    if result:
-                        st.success("Predicted class: "+result[0]["class"])
-                        st.metric("Confidence",f"{result[0]['confidence']:.2%}")
-                        st.dataframe(pd.DataFrame([{"Class":x["class"],"Confidence":f"{x['confidence']:.2%}"} for x in result]),use_container_width=True,hide_index=True)
-                except Exception as exc:
-                    st.error(f"Prediction failed: {exc}")
+        st.subheader("🌱 Enter new field measurements")
+        st.write("The trained model will predict the most suitable crop for these values.")
+        with st.form("crop_prediction_form"):
+            col1, col2, col3 = st.columns(3)
+            with col1:
+                n_value = st.number_input("Nitrogen (N)", min_value=0.0, max_value=300.0, value=80.0)
+                p_value = st.number_input("Phosphorus (P)", min_value=0.0, max_value=300.0, value=45.0)
+                k_value = st.number_input("Potassium (K)", min_value=0.0, max_value=300.0, value=40.0)
+            with col2:
+                temp_value = st.number_input("Temperature (°C)", min_value=-10.0, max_value=60.0, value=24.0)
+                humidity_value = st.number_input("Humidity (%)", min_value=0.0, max_value=100.0, value=70.0)
+                ph_value = st.number_input("Soil pH", min_value=0.0, max_value=14.0, value=6.5)
+            with col3:
+                rainfall_value = st.number_input("Rainfall (mm)", min_value=0.0, max_value=1000.0, value=150.0)
+                soil_value = st.selectbox("Soil texture", options=["Clay Loam", "Silt Loam", "Loam", "Sandy Loam", "Sandy", "Heavy Clay"])
+            submitted = st.form_submit_button("🔍 Predict Suitable Crop", type="primary")
+        if submitted:
+            try:
+                values = {
+                    "N": n_value, "P": p_value, "K": k_value,
+                    "temperature": temp_value, "humidity": humidity_value,
+                    "ph": ph_value, "rainfall": rainfall_value,
+                    "soil_texture": soil_value,
+                }
+                ranked = predict_crop(st.session_state["crop_tabular_model"], values)
+                st.success(f"Top recommendation: {ranked[0]['crop']}")
+                st.metric("Prediction confidence", f'{ranked[0]["confidence"]:.2%}')
+                st.subheader("Top 5 predicted crops")
+                st.dataframe(pd.DataFrame([
+                    {"Rank": index + 1, "Crop": item["crop"], "Confidence": f'{item["confidence"]:.2%}'}
+                    for index, item in enumerate(ranked)
+                ]), use_container_width=True, hide_index=True)
+            except Exception as exc:
+                st.error(f"Prediction failed: {exc}")
+    else:
+        st.warning("Train the model first. Training automatically reruns the Phase 1 CSV cleaning pipeline; no manual dataset upload is needed.")
