@@ -986,7 +986,7 @@ elif "Phase 2 Model Training & Prediction" in nav_key:
         st.session_state["crop_tabular_metrics"] = None
     if st.button("🚀 Train Crop Recommendation Model", type="primary", key="train_cleaned_csv_model"):
         try:
-            with st.spinner("Running CSV ETL, splitting cleaned data and training Random Forest..."):
+            with st.spinner("Running CSV ETL, stratified split, 3-fold GridSearchCV and held-out evaluation..."):
                 model, metrics, cleaned_df = train_crop_model(
                     st.session_state.get("crop_csv_pipeline_df"),
                     st.session_state.get("crop_csv_pipeline_meta")
@@ -1003,8 +1003,11 @@ elif "Phase 2 Model Training & Prediction" in nav_key:
         st.subheader("Training results")
         m1, m2, m3 = st.columns(3)
         m1.metric("Test accuracy", f'{metrics["accuracy"]:.2%}')
-        m2.metric("Training records", f'{metrics["train_rows"]:,}')
-        m3.metric("Testing records", f'{metrics["test_rows"]:,}')
+        m2.metric("Majority baseline", f'{metrics["baseline_accuracy"]:.2%}')
+        m3.metric("Best CV F1", f'{metrics["cv_best_f1_weighted"]:.2%}')
+        st.caption(f'Training rows: {metrics["train_rows"]:,} · Held-out test rows: {metrics["test_rows"]:,} · CV folds: {metrics["cv_folds"]} · total fits: {metrics["total_fits"]}')
+        with st.expander("Cross-validated search details"):
+            st.json({"best_parameters":metrics["best_params"],"scoring":"f1_weighted","CV score":metrics["cv_best_f1_weighted"],"joblib_reloaded":metrics["reloaded_from_joblib"]})
         st.caption(f'Model trained from {metrics["source"]} after cleaning {metrics["clean_rows"]:,} records.')
         with st.expander("Detailed classification report"):
             report = pd.DataFrame(metrics["report"]).transpose()
