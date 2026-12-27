@@ -31,6 +31,7 @@ jobs:
           python -c "from modules.smart_assistant import process_assistant_query"
           python -c "from modules.eda_pipeline import render_eda_dashboard"
           python -c "from modules.plantvillage_pipeline import run_etl_and_eda, train_mobilenetv2, predict_leaf_image"
-          python -c "from modules.phase2_model import render_sklearn_suitability"
+          python -c "from modules.phase2_model import train_model, predict_crop"
+          python -c "from modules.sklearn_pipeline import render_sklearn_suitability"
       - name: Train Phase 2 model smoke test
         run: python src/train_sklearn.py
