@@ -905,7 +905,7 @@ elif "Crop Suitability Guidance" in navigation or "Crop Suitability Guidance" in
 # -----------------------------------------------------------------------------
 # 8. ABOUT PROJECT (SLATE STEEL THEME)
 # -----------------------------------------------------------------------------
-elif "About Project" in nav_key or "About Project" in st.session_state.get("nav_page", ""):
+elif "About Project" in nav_key or "EDA & Data Pipeline" in nav_key or "About Project" in st.session_state.get("nav_page", ""):
     st.markdown("""
         <div style="background: linear-gradient(135deg, #1E293B 0%, #475569 60%, #64748B 100%); padding: 2rem; border-radius: 16px; color: white; margin-bottom: 2rem;">
             <h1 style="color:white; margin:0; font-size:2.2rem; font-weight:800;">ℹ️ Project Architecture & EDA Pipeline</h1>
