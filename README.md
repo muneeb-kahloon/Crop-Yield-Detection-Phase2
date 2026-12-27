@@ -50,6 +50,24 @@ The PlantVillage dataset is not bundled because it can be large. Upload a ZIP th
 
 Streamlit Community Cloud has resource, upload-size and temporary-filesystem limits. Large datasets or long CPU training jobs may exceed those limits. Files created during a Cloud session are not durable across restarts. For large-scale training, run ETL/training locally and deploy with the trained model artifact or use suitable external storage/compute.
 
+## Optional OpenWeather API key
+
+Only the live weather feature requires an OpenWeather API key. ETL, EDA, image-model training, and image prediction do not require one.
+
+For local use, add this to a local `.env` file (do not commit it):
+
+```env
+OPENWEATHER_API_KEY=your_key_here
+```
+
+For Streamlit Community Cloud, open **App settings → Secrets** and add:
+
+```toml
+OPENWEATHER_API_KEY = "your_key_here"
+```
+
+The weather module also accepts the legacy key name `OPEN_WEATHER_API_KEY`.
+
 ## Important limitations
 
 - PlantVillage labels are dataset categories; predictions are not a substitute for expert plant pathology diagnosis.
