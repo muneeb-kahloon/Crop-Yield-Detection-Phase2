@@ -24,7 +24,7 @@ def _ensure_model_file():
     response = requests.get(MODEL_URL, timeout=(15, 180))
     response.raise_for_status()
     model_bytes = response.content
-    git_blob_header = f"blob {len(model_bytes)}\\0".encode("utf-8")
+    git_blob_header = f"blob {len(model_bytes)}\0".encode("utf-8")
     actual_sha = hashlib.sha1(git_blob_header + model_bytes).hexdigest()
     if actual_sha != MODEL_GIT_BLOB_SHA:
         raise RuntimeError("Downloaded Phase 1 model failed its integrity check.")
