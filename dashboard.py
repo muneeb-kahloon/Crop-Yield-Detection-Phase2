@@ -976,7 +976,7 @@ elif "Phase 2 Model Training & Prediction" in nav_key:
         Train the crop recommendation model using the **cleaned dataset produced by Phase 1 ETL**.
         After training, enter new soil and weather measurements to receive crop predictions.
     """)
-    st.info("Training source: database/crop_recommendation.csv → same validation and cleaning function used by Phase 1.")
+    st.info("Training source: the cleaned Phase 1 FastAPI dataset. The held-out test set is split off first with stratify=y and random_state=42. ColumnTransformer is fitted within the training/CV pipeline, preventing preprocessing leakage into the test set.")
 
     from modules.crop_model import train_crop_model, predict_crop, FEATURES
 
