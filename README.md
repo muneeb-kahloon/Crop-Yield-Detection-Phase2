@@ -1,6 +1,12 @@
 # AgriVision AI — Phase 1 + Phase 2
 
-Integrated Streamlit application following the original PlantVillage image-classification workflow.
+Integrated Streamlit application that keeps the original Phase 1 AgriVision AI modules and interface, then adds Phase 1 dataset ETL plus Phase 2 training and prediction.
+
+## Preserved Phase 1 application
+
+The original Phase 1 navigation and features are retained: Dashboard Overview, AI Farming Assistant, Crop Disease Detection, Soil pH & Health Analysis, Fertilizer Recommendations, Climate & Weather Advice, Crop Suitability Guidance, About Project, and EDA & Data Pipeline. The original `modules/` backends, JSON databases, class mapping, and Phase 1 dataset verification/cleaning/training scripts are included in this repository.
+
+The original Phase 1 disease-classification model is kept in the source repository to avoid duplicating a large binary file. If it is not present locally in `models/crop_disease_model.h5`, the disease module downloads that exact public model artifact on first use and verifies its Git blob SHA before loading it. This requires an internet connection the first time the disease-detection feature is opened.
 
 ## Workflow
 
