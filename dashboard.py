@@ -974,9 +974,22 @@ elif "Phase 2 Model Training & Prediction" in nav_key:
     st.title("🧠 Phase 2 — MobileNetV2 Training & Prediction")
     cleaned=PROCESSED_ROOT/"PlantVillage"
     if not cleaned.exists() or not any(p.is_dir() for p in cleaned.iterdir()):
-        st.warning("Run Phase 1 Dataset ETL first. Phase 2 uses its cleaned PlantVillage images.")
-    else:
-        st.success("Cleaned Phase 1 dataset detected.")
+        st.info("This is a separate image-model workflow. It does not use the crop recommendation CSV.")
+        uploaded_images_zip = st.file_uploader(
+            "Optional PlantVillage image dataset ZIP (image workflow only)",
+            type=["zip"], key="phase2_plantvillage_images_zip"
+        )
+        if uploaded_images_zip is not None and st.button("Extract PlantVillage images", type="primary"):
+            try:
+                with st.spinner("Extracting and validating the PlantVillage image folders..."):
+                    image_source = extract_dataset_zip(uploaded_images_zip)
+                    image_report = run_etl_and_eda(image_source)
+                st.success(f"Prepared {image_report['valid_images']:,} images across {image_report['classes']} classes.")
+                st.rerun()
+            except Exception as exc:
+                st.error(f"PlantVillage image preparation failed: {exc}")
+    if cleaned.exists() and any(p.is_dir() for p in cleaned.iterdir()):
+        st.success("Separate PlantVillage image dataset detected.")
         epochs=st.slider("Training epochs",1,15,5,key="phase2_epochs")
         batch=st.select_slider("Batch size",options=[8,16,32],value=16,key="phase2_batch")
         if st.button("Train MobileNetV2 model",type="primary"):
