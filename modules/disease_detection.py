@@ -36,40 +36,16 @@ def _ensure_model_file():
 def load_resources():
     global _model, _class_indices, _disease_info
     if _model is None:
-        if not os.path.exists(MODEL_PATH):
-            # Keep the original Phase 1 trained model in its source repository;
-            # fetch it automatically on first use if it is not bundled here.
-            os.makedirs(os.path.dirname(MODEL_PATH), exist_ok=True)
-            model_url = (
-                "https://raw.githubusercontent.com/"
-                "muneeb-kahloon/Crop-Yield-Detection/main/models/crop_disease_model.h5"
-            )
-            temporary_path = MODEL_PATH + ".download"
-            try:
-                with requests.get(model_url, stream=True, timeout=(15, 180)) as response:
-                    response.raise_for_status()
-                    with open(temporary_path, "wb") as model_file:
-                        for chunk in response.iter_content(chunk_size=1024 * 1024):
-                            if chunk:
-                                model_file.write(chunk)
-                if os.path.getsize(temporary_path) < 1_000_000:
-                    raise RuntimeError("Downloaded Phase 1 model file is incomplete.")
-                os.replace(temporary_path, MODEL_PATH)
-            except Exception as exc:
-                if os.path.exists(temporary_path):
-                    os.remove(temporary_path)
-                raise RuntimeError(
-                    "Could not retrieve the original Phase 1 disease model. "
-                    "Check the app's internet access and try again."
-                ) from exc
+        # Retrieve the original Phase 1 model only when it is not already local.
+        # _ensure_model_file verifies the exact Git blob SHA before the model loads.
+        _ensure_model_file()
         _model = tf.keras.models.load_model(MODEL_PATH, compile=False)
-        
-        with open(CLASS_INDICES_PATH, "r") as f:
-            _class_indices = json.load(f)
-            
-        with open(DISEASE_INFO_PATH, "r") as f:
-            _disease_info = json.load(f)
 
+        with open(CLASS_INDICES_PATH, "r", encoding="utf-8") as file:
+            _class_indices = json.load(file)
+
+        with open(DISEASE_INFO_PATH, "r", encoding="utf-8") as file:
+            _disease_info = json.load(file)
 def is_plant_like_image(img_pil):
     """
     Analyzes image color spectrum to filter out timing diagrams, schematics,
