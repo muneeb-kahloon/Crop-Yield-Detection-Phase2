@@ -88,4 +88,8 @@ The original helper scripts, Phase 1 metrics and scikit-learn model artifact are
 
 ## Runtime compatibility
 
-The deployment is pinned to Python 3.11 (`.python-version` and `runtime.txt`) with TensorFlow CPU 2.18.1. TensorFlow CPU 2.18.1 is not compatible with the Python 3.14 runtime shown in earlier deployment logs.
+TensorFlow CPU 2.18.1 is configured for Python 3.11.x. The `.python-version` and `runtime.txt` files document the intended runtime, but Streamlit Community Cloud selects the Python version when the app is deployed; these repository files do not override an already-deployed app's Python setting. The earlier logs show that this app was deployed with Python 3.14.11, which cannot install TensorFlow CPU 2.18.1.
+
+## Required Streamlit Cloud runtime setting
+
+The existing Cloud app was deployed with Python 3.14.11. Community Cloud does not let you change an app's Python version in place. To correct it, note your current app URL, repository/branch/main file, and any Secrets; delete the existing app from the Streamlit Cloud dashboard, then redeploy the same repository, branch `main`, and entrypoint `app.py`. In **Advanced settings**, select **Python 3.11** and re-enter your Secrets before deploying. Keep `tensorflow-cpu==2.18.1` in `requirements.txt`. See the [official Streamlit Python upgrade instructions](https://docs.streamlit.io/deploy/streamlit-community-cloud/manage-your-app/upgrade-python).
