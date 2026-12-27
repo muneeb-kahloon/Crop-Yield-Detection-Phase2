@@ -48,13 +48,42 @@ def extract_dataset_zip(uploaded_file) -> Path:
     return _find_class_root(destination)
 
 def locate_raw_dataset() -> Path:
-    for candidate in (RAW_ROOT / "PlantVillage", RAW_ROOT / "uploaded_dataset", RAW_ROOT):
-        if candidate.exists():
+    """
+    Find the dataset using the same folder-first convention as Phase 1.
+
+    Preferred layout:
+        data/raw/PlantVillage/<class_name>/<image files>
+
+    Also accepts the original Phase 1 fallback:
+        data/raw/<class_name>/<image files>
+
+    ZIP uploads remain supported as an additional option and are checked
+    only after the standard Phase 1 folders.
+    """
+    phase1_candidates = (
+        RAW_ROOT / "PlantVillage",
+        RAW_ROOT,
+    )
+    for candidate in phase1_candidates:
+        if candidate.exists() and candidate.is_dir():
             try:
                 return _find_class_root(candidate)
-            except ValueError:
-                pass
-    raise FileNotFoundError("Upload a PlantVillage ZIP or place class folders under data/raw/PlantVillage.")
+            except (ValueError, OSError, PermissionError):
+                continue
+
+    # Optional ZIP-upload location; this does not replace the Phase 1 folder path.
+    uploaded_candidate = RAW_ROOT / "uploaded_dataset"
+    if uploaded_candidate.exists() and uploaded_candidate.is_dir():
+        try:
+            return _find_class_root(uploaded_candidate)
+        except (ValueError, OSError, PermissionError):
+            pass
+
+    raise FileNotFoundError(
+        "No PlantVillage class folders were found. Use the Phase 1 layout "
+        "data/raw/PlantVillage/<class_name>/<images>, or the fallback "
+        "data/raw/<class_name>/<images>. You can also upload a ZIP file."
+    )
 
 def run_etl_and_eda(source_dir: Path | None = None) -> dict:
     source = Path(source_dir) if source_dir else locate_raw_dataset()
