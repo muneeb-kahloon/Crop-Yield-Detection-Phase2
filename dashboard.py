@@ -941,9 +941,9 @@ elif "Phase 1 Dataset ETL" in nav_key:
 
     if st.button("🚀 Run Pipeline", type="primary", key="run_repository_csv_pipeline"):
         try:
-            from csv_pipeline import run_csv_pipeline
-            with st.spinner("Extracting the committed CSV, validating columns and cleaning records..."):
-                df, metadata = run_csv_pipeline()
+            from api_client import run_csv_pipeline_via_api
+            with st.spinner("Requesting the committed CSV from FastAPI, validating columns and cleaning records..."):
+                df, metadata = run_csv_pipeline_via_api()
             st.session_state["crop_csv_pipeline_df"] = df
             st.session_state["crop_csv_pipeline_meta"] = metadata
             st.success("CSV extraction, validation and cleaning completed successfully.")
@@ -987,7 +987,10 @@ elif "Phase 2 Model Training & Prediction" in nav_key:
     if st.button("🚀 Train Crop Recommendation Model", type="primary", key="train_cleaned_csv_model"):
         try:
             with st.spinner("Running CSV ETL, splitting cleaned data and training Random Forest..."):
-                model, metrics, cleaned_df = train_crop_model()
+                model, metrics, cleaned_df = train_crop_model(
+                    st.session_state.get("crop_csv_pipeline_df"),
+                    st.session_state.get("crop_csv_pipeline_meta")
+                )
             st.session_state["crop_tabular_model"] = model
             st.session_state["crop_tabular_metrics"] = metrics
             st.session_state["crop_tabular_cleaned_df"] = cleaned_df
