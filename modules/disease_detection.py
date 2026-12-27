@@ -1,5 +1,6 @@
 import os
 import json
+import hashlib
 import numpy as np
 import requests
 from PIL import Image, ImageOps
@@ -12,6 +13,25 @@ DISEASE_INFO_PATH = os.path.join("database", "disease_info.json")
 _model = None
 _class_indices = None
 _disease_info = None
+MODEL_URL = "https://raw.githubusercontent.com/muneeb-kahloon/Crop-Yield-Detection/main/models/crop_disease_model.h5"
+MODEL_GIT_BLOB_SHA = "3a0471e6a4295211d235508f7a5f062b4352913e"
+
+def _ensure_model_file():
+    """Download the exact Phase 1 model artifact when it is not bundled locally."""
+    if os.path.exists(MODEL_PATH):
+        return
+    os.makedirs(os.path.dirname(MODEL_PATH), exist_ok=True)
+    response = requests.get(MODEL_URL, timeout=(15, 180))
+    response.raise_for_status()
+    model_bytes = response.content
+    git_blob_header = f"blob {len(model_bytes)}\\0".encode("utf-8")
+    actual_sha = hashlib.sha1(git_blob_header + model_bytes).hexdigest()
+    if actual_sha != MODEL_GIT_BLOB_SHA:
+        raise RuntimeError("Downloaded Phase 1 model failed its integrity check.")
+    temporary_path = MODEL_PATH + ".download"
+    with open(temporary_path, "wb") as model_file:
+        model_file.write(model_bytes)
+    os.replace(temporary_path, MODEL_PATH)
 
 def load_resources():
     global _model, _class_indices, _disease_info
