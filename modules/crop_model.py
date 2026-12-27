@@ -23,7 +23,10 @@ def train_crop_model():
     """Run the same CSV ETL used by Phase 1, then train on its cleaned dataframe."""
     df, metadata = run_csv_pipeline()
     df = df.dropna(subset=[TARGET]).copy()
-    X = df[FEATURES]
+    X = df[FEATURES].copy()
+    # Normalize pandas nullable strings to ordinary object/np.nan for sklearn imputers.
+    X["soil_texture"] = X["soil_texture"].astype(object)
+    X["soil_texture"] = X["soil_texture"].where(pd.notna(X["soil_texture"]), float("nan"))
     y = df[TARGET].astype(str)
 
     if y.nunique() < 2:
