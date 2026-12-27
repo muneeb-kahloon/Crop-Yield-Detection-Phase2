@@ -22,5 +22,15 @@ jobs:
           pip install -r requirements.txt
       - name: Check Python syntax
         run: python -m compileall -q app.py modules src
+      - name: Import original Phase 1 and integrated Phase 2 modules
+        run: |
+          python -c "from modules.disease_detection import predict_crop_disease"
+          python -c "from modules.soil_fertilizer import evaluate_soil_and_fertilizer"
+          python -c "from modules.weather_advisory import fetch_live_weather, generate_weather_advisory"
+          python -c "from modules.crop_suitability import rank_crop_suitability"
+          python -c "from modules.smart_assistant import process_assistant_query"
+          python -c "from modules.eda_pipeline import render_eda_dashboard"
+          python -c "from modules.plantvillage_pipeline import run_etl_and_eda, train_mobilenetv2, predict_leaf_image"
+          python -c "from modules.phase2_model import render_sklearn_suitability"
       - name: Train Phase 2 model smoke test
         run: python src/train_sklearn.py
