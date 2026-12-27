@@ -19,9 +19,13 @@ TARGET = "label"
 MODEL_PATH = Path(__file__).resolve().parents[1] / "models" / "crop_recommendation_model.joblib"
 
 
-def train_crop_model():
-    """Run the same CSV ETL used by Phase 1, then train on its cleaned dataframe."""
-    df, metadata = run_csv_pipeline()
+def train_crop_model(dataframe=None, metadata=None):
+    """Train on Phase 1's cleaned dataframe; fetch it through FastAPI if not supplied."""
+    if dataframe is None:
+        from api_client import run_csv_pipeline_via_api
+        dataframe, metadata = run_csv_pipeline_via_api()
+    df = dataframe.copy()
+    metadata = metadata or {"source": "Phase 1 cleaned dataset", "clean_rows": len(df)}
     df = df.dropna(subset=[TARGET]).copy()
     X = df[FEATURES].copy()
     # Normalize pandas nullable strings to ordinary object/np.nan for sklearn imputers.
