@@ -141,6 +141,7 @@ elif page == "Phase 2":
             st.image(uploaded_image, caption="Uploaded leaf image", width=300)
             if st.button("Predict crop / disease class", type="primary"):
                 try:
+                    uploaded_image.seek(0)
                     with st.spinner("Analysing image..."): results = predict_leaf_image(uploaded_image)
                     st.success("Predicted class: " + results[0]["class"])
                     st.metric("Model confidence", f'{results[0]["confidence"]:.2%}')
