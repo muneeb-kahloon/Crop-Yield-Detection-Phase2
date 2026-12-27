@@ -5,6 +5,7 @@ import pandas as pd
 from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.impute import SimpleImputer
+from sklearn.dummy import DummyClassifier
 from sklearn.metrics import accuracy_score, classification_report, confusion_matrix, precision_recall_fscore_support
 from sklearn.model_selection import GridSearchCV, StratifiedKFold, train_test_split
 from sklearn.pipeline import Pipeline
@@ -38,6 +39,9 @@ def train_crop_model(dataframe=None,metadata=None):
     search.fit(X_train,y_train)
     best=search.best_estimator_
     predictions=best.predict(X_test)
+    baseline=DummyClassifier(strategy="most_frequent")
+    baseline.fit(X_train,y_train)
+    baseline_accuracy=float(accuracy_score(y_test,baseline.predict(X_test)))
     precision,recall,f1,_=precision_recall_fscore_support(y_test,predictions,average="weighted",zero_division=0)
     MODEL_PATH.parent.mkdir(parents=True,exist_ok=True)
     joblib.dump(best,MODEL_PATH)
@@ -45,7 +49,7 @@ def train_crop_model(dataframe=None,metadata=None):
     reloaded=joblib.load(MODEL_PATH)
     reloaded_predictions=reloaded.predict(X_test)
     metrics={
-      "accuracy":float(accuracy_score(y_test,reloaded_predictions)),
+      "accuracy":float(accuracy_score(y_test,reloaded_predictions)),"baseline_accuracy":baseline_accuracy,"baseline_strategy":"most_frequent",
       "precision_weighted":float(precision),"recall_weighted":float(recall),"f1_weighted":float(f1),
       "train_rows":int(len(X_train)),"test_rows":int(len(X_test)),"features":FEATURES,
       "classes":sorted(y.unique().tolist()),"report":classification_report(y_test,reloaded_predictions,output_dict=True,zero_division=0),
@@ -53,10 +57,6 @@ def train_crop_model(dataframe=None,metadata=None):
       "source":(metadata or {}).get("source","Phase 1 FastAPI cleaned CSV"),
       "clean_rows":int(len(df)),"cv_best_f1_weighted":float(search.best_score_),
       "best_params":search.best_params_,"cv_folds":3,"candidate_combinations":8,"total_fits":24,
-      "baseline_test_accuracy":float(accuracy_score(y_test,RandomForestClassifier(n_estimators=150,random_state=42,n_jobs=-1).fit(
-          # Baseline is reported as a reference only; the tuned pipeline is the selected persisted model.
-          reloaded.named_steps["preprocess"].fit_transform(X_train),y_train
-      ).predict(reloaded.named_steps["preprocess"].transform(X_test)))) if False else None,
       "saved_model":str(MODEL_PATH),"reloaded_from_joblib":True
     }
     return reloaded,metrics,df
