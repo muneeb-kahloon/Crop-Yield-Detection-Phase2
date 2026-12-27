@@ -5,10 +5,13 @@ Integrated Streamlit application following the original PlantVillage image-class
 ## Workflow
 
 1. **Phase 1 — ETL & EDA**
-   - Upload the PlantVillage dataset as a ZIP with one folder per crop/disease class, or place it locally under data/raw/PlantVillage.
-   - Verify images and skip corrupted files.
-   - Copy valid images into data/processed/PlantVillage without deleting originals.
-   - Generate class_distribution.csv, class_distribution.png, sample_images_grid.png and database/etl_eda_report.json.
+   - **Data source:** The user supplies the PlantVillage leaf-image dataset. It is not automatically downloaded by the app and is not bundled in this repository.
+   - Local folder layout: `data/raw/PlantVillage/<class_name>/<image files>` (also accepts `data/raw/<class_name>/<image files>`).
+   - On Streamlit Cloud, upload a ZIP containing the class folders; it is extracted under `data/raw/uploaded_dataset`.
+   - Verify images, skip corrupted/unreadable files, and convert valid images to RGB JPEG.
+   - Copy valid images into `data/processed/PlantVillage/<class_name>` without deleting originals.
+   - Generate `data/processed/class_distribution.csv` and `database/etl_eda_report.json`. Charts are displayed by the Streamlit interface.
+   - No API key or input CSV is needed for ETL; the CSV is generated as an output.
 
 2. **Phase 2 — Training**
    - Train a MobileNetV2 transfer-learning classifier using only Phase 1 cleaned images.
