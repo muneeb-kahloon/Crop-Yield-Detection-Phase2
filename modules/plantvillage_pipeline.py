@@ -3,10 +3,6 @@ import json, shutil, zipfile
 from pathlib import Path
 import numpy as np
 import pandas as pd
-try:
-    import matplotlib.pyplot as plt
-except ImportError:
-    plt = None  # Charts fall back to Streamlit's native chart components.
 from PIL import Image, UnidentifiedImageError
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -95,29 +91,9 @@ def run_etl_and_eda(source_dir: Path | None = None) -> dict:
     df.to_csv(csv_path, index=False)
     chart_path = PROCESSED_ROOT / "class_distribution.png"
     grid_path = PROCESSED_ROOT / "sample_images_grid.png"
-    if plt is not None:
-        fig, ax = plt.subplots(figsize=(12, max(5, len(df) * .28)))
-        ax.barh(df["Class_Name"][::-1], df["Image_Count"][::-1])
-        ax.set_xlabel("Valid images")
-        ax.set_title("PlantVillage Class Distribution")
-        fig.tight_layout()
-        fig.savefig(chart_path, dpi=150)
-        plt.close(fig)
-        fig, axes = plt.subplots(3, 5, figsize=(15, 9))
-        for i, ax in enumerate(axes.ravel()):
-            ax.axis("off")
-            if i < min(15, len(examples)):
-                name, path = list(examples.items())[i]
-                with Image.open(path) as im:
-                    ax.imshow(im)
-                ax.set_title(name.replace("___", "\n"), fontsize=7)
-        fig.tight_layout()
-        fig.savefig(grid_path, dpi=150)
-        plt.close(fig)
-    else:
-        # The app renders these charts natively when Matplotlib is unavailable.
-        chart_path = None
-        grid_path = None
+    # Charts are rendered by Streamlit in app.py; no plotting package is needed.
+    chart_path = None
+    grid_path = None
     report = {"source_directory": str(source), "processed_directory": str(output),
               "classes": len(df), "valid_images": valid_total, "corrupted_images": corrupt_total,
               "class_distribution_csv": str(csv_path), "class_distribution_chart": str(chart_path),
@@ -163,17 +139,8 @@ def train_mobilenetv2(epochs: int = 5, batch_size: int = 16, image_size: int = 2
     (DATABASE_DIR / "class_indices.json").write_text(
         json.dumps({str(i): name for i, name in enumerate(names)}, indent=2), encoding="utf-8")
     curve = PROCESSED_ROOT / "training_curves.png"
-    if plt is not None:
-        fig, axes = plt.subplots(1, 2, figsize=(12, 4))
-        axes[0].plot(history.history["accuracy"], label="Training")
-        axes[0].plot(history.history["val_accuracy"], label="Validation")
-        axes[0].set_title("Accuracy"); axes[0].set_xlabel("Epoch"); axes[0].legend()
-        axes[1].plot(history.history["loss"], label="Training")
-        axes[1].plot(history.history["val_loss"], label="Validation")
-        axes[1].set_title("Loss"); axes[1].set_xlabel("Epoch"); axes[1].legend()
-        fig.tight_layout(); fig.savefig(curve, dpi=150); plt.close(fig)
-    else:
-        curve = None
+    # Training history is stored in JSON and charted by Streamlit in app.py.
+    curve = None
     metrics = {"model": "MobileNetV2 transfer learning", "epochs": int(epochs), "classes": names,
                "history": {key: [float(value) for value in values] for key, values in history.history.items()},
                "final_training_accuracy": float(history.history["accuracy"][-1]),
