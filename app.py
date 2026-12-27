@@ -968,32 +968,46 @@ elif "Phase 1 Dataset ETL" in nav_key:
         it into `data/raw/uploaded_dataset/` before running the same ETL process.
         """)
     st.caption("Fallback folder layout: data/raw/<class_name>/<image files>. ZIP upload is also supported on Streamlit Cloud.")
-    uploaded_zip = st.file_uploader("Upload PlantVillage dataset ZIP", type=["zip"], key="phase1_dataset_zip")
-    if uploaded_zip is not None and st.button("Extract PlantVillage dataset", type="primary"):
-        try:
-            with st.spinner("Extracting dataset..."):
-                st.session_state.phase1_dataset_source = str(extract_dataset_zip(uploaded_zip))
-            st.success("Dataset extracted and class folders detected.")
-        except Exception as exc:
-            st.error(f"Dataset extraction failed: {exc}")
+    uploaded_zip = st.file_uploader(
+        "Upload PlantVillage dataset ZIP",
+        type=["zip"],
+        key="phase1_dataset_zip",
+        help="Upload a ZIP containing class folders with leaf images. The app extracts it when you click Run Phase 1 ETL + EDA."
+    )
+
+    # Reuse an already extracted upload, or discover a local Phase 1 folder.
     source_dir = st.session_state.get("phase1_dataset_source", "")
     if not source_dir:
         try:
             source_dir = str(locate_raw_dataset())
-        except Exception:
+        except (FileNotFoundError, ValueError, OSError):
             source_dir = ""
+
     if source_dir:
-        st.info("Detected dataset: " + source_dir)
+        st.info("Detected dataset folder: " + source_dir)
+    elif uploaded_zip is not None:
+        st.info("ZIP selected. Click **Run Phase 1 ETL + EDA** below to extract and process it.")
     else:
-        st.warning("No dataset found. Upload a ZIP or place class folders under data/raw/PlantVillage.")
-    if st.button("Run Phase 1 ETL + EDA", type="primary", disabled=not bool(source_dir)):
+        st.warning("No dataset found yet. Upload a ZIP or place class folders under data/raw/PlantVillage.")
+
+    # One-click workflow: upload -> extract (if needed) -> validate -> clean -> EDA.
+    run_disabled = uploaded_zip is None and not bool(source_dir)
+    if st.button("Run Phase 1 ETL + EDA", type="primary", disabled=run_disabled, key="run_phase1_etl"):
         try:
-            with st.spinner("Verifying images and preparing cleaned dataset..."):
+            with st.spinner("Extracting and validating the dataset..." if uploaded_zip is not None else "Finding the local dataset..."):
+                if uploaded_zip is not None:
+                    source_dir = str(extract_dataset_zip(uploaded_zip))
+                    st.session_state.phase1_dataset_source = source_dir
+
+            with st.spinner("Verifying images, skipping corrupted files, and preparing the cleaned dataset..."):
                 report = run_etl_and_eda(Path(source_dir))
+
             st.session_state.phase1_etl_report = report
-            st.success("Phase 1 ETL + EDA completed.")
+            st.success("Phase 1 ETL + EDA completed successfully.")
+            st.rerun()
         except Exception as exc:
-            st.error(f"ETL/EDA failed: {exc}")
+            st.error(f"Phase 1 pipeline failed: {exc}")
+            st.caption("Check that the ZIP contains at least two class folders, each with image files (JPG, JPEG, PNG, BMP, GIF or WEBP).")
     report = st.session_state.get("phase1_etl_report")
     report_path = Path(__file__).resolve().parent / "database" / "etl_eda_report.json"
     if report is None and report_path.exists():
