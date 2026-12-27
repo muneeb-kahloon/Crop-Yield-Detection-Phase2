@@ -61,7 +61,7 @@ elif page == "Phase 1":
     st.title("🌱 Phase 1 — PlantVillage ETL & EDA")
     st.write("This follows the original image-folder approach: each class folder represents a crop/disease category.")
     st.markdown("#### Step 1 — Provide the PlantVillage dataset")
-    st.write("Upload a ZIP containing one folder per class, with leaf images inside. Locally, you can also place it under data/raw/PlantVillage.")
+    st.write("Phase 1 folder method (preferred): place the extracted dataset at data/raw/PlantVillage/<class_name>/<images>. The original fallback data/raw/<class_name>/<images> is also supported. On Streamlit Cloud, use the ZIP uploader below as an additional way to provide the same folder-based dataset.")
     uploaded = st.file_uploader("PlantVillage dataset (.zip)", type=["zip"])
     if uploaded is not None and st.button("Extract dataset", type="primary"):
         try:
