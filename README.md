@@ -49,3 +49,19 @@ Streamlit Community Cloud has resource, upload-size and temporary-filesystem lim
 - PlantVillage labels are dataset categories; predictions are not a substitute for expert plant pathology diagnosis.
 - Validation accuracy is based on a random validation split and is not field-validated performance.
 - This workflow classifies crop/disease image categories; it does not estimate agricultural yield.
+
+## Original Phase 1 application and files
+
+The original AgriVision AI Phase 1 modules and their supporting files are included alongside the Phase 2 PlantVillage workflow. The original dashboard features remain available in the navigation, including the farming assistant, disease detection, soil analysis, fertilizer guidance, weather advice, crop suitability and EDA dashboard.
+
+The original Phase 1 scripts are preserved under `src/`:
+- `01_verify_dataset.py` — checks dataset folders and image files.
+- `02_eda_and_cleaning.py` — performs the original EDA and cleaning workflow.
+- `03_train_model.py` — trains the original MobileNetV2 disease classifier.
+- `generate_dataset.py` and `train_sklearn.py` — original tabular-data generation and scikit-learn training scripts.
+
+The original helper scripts, Phase 1 metrics and scikit-learn model artifact are also included. The original trained disease model (`models/crop_disease_model.h5`, approximately 13 MB) remains in the Phase 1 source repository to avoid duplicating a large binary file. If it is not present locally, the Phase 1 disease-detection module downloads it from the original public repository on first use and caches it in `models/`.
+
+## Runtime compatibility
+
+The deployment is pinned to Python 3.11 (`.python-version` and `runtime.txt`) with TensorFlow CPU 2.18.1. TensorFlow CPU 2.18.1 is not compatible with the Python 3.14 runtime shown in earlier deployment logs.
