@@ -1,0 +1,12 @@
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.env
+.streamlit/secrets.toml
+data/raw/
+data/processed/
+models/*.keras
+models/*.h5
+database/etl_eda_report.json
+database/image_model_metrics.json
