@@ -148,8 +148,11 @@ elif page=="Phase 1 · Weather":
         submitted=st.form_submit_button("Generate advisory",type="primary")
     if submitted:
         live=None
-        api_key=st.secrets.get("OPENWEATHER_API_KEY","") if hasattr(st,"secrets") else ""
-        api_key=api_key or os.getenv("OPENWEATHER_API_KEY","")
+        try:
+            api_key = st.secrets.get("OPENWEATHER_API_KEY", "")
+        except Exception:
+            api_key = ""
+        api_key = api_key or os.getenv("OPENWEATHER_API_KEY", "")
         if api_key:
             live=fetch_live_weather(city,api_key)
             if not live.get("success"): st.warning("Live weather could not be retrieved; using your manual values.")
