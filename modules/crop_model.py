@@ -34,8 +34,8 @@ def train_crop_model(dataframe=None,metadata=None):
     base=Pipeline([("preprocess",prep),("classifier",RandomForestClassifier(random_state=42,class_weight="balanced",n_jobs=-1))])
     X_train,X_test,y_train,y_test=train_test_split(X,y,test_size=.2,random_state=42,stratify=y)
     cv=StratifiedKFold(n_splits=3,shuffle=True,random_state=42)
-    grid={"classifier__n_estimators":[150,300],"classifier__max_depth":[None,20],"classifier__min_samples_split":[2,5]}
-    search=GridSearchCV(base,param_grid=grid,scoring="f1_weighted",cv=cv,n_jobs=-1,refit=True,return_train_score=True)
+    grid={"classifier__n_estimators":[50,100],"classifier__max_depth":[None,15]}
+    search=GridSearchCV(base,param_grid=grid,scoring="f1_weighted",cv=cv,n_jobs=1,refit=True,return_train_score=True)
     search.fit(X_train,y_train)
     best=search.best_estimator_
     predictions=best.predict(X_test)
@@ -56,7 +56,7 @@ def train_crop_model(dataframe=None,metadata=None):
       "confusion_matrix":confusion_matrix(y_test,reloaded_predictions,labels=sorted(y.unique())).tolist(),
       "source":(metadata or {}).get("source","Phase 1 FastAPI cleaned CSV"),
       "clean_rows":int(len(df)),"cv_best_f1_weighted":float(search.best_score_),
-      "best_params":search.best_params_,"cv_folds":3,"candidate_combinations":8,"total_fits":24,
+      "best_params":search.best_params_,"cv_folds":3,"candidate_combinations":4,"total_fits":12,
       "saved_model":str(MODEL_PATH),"reloaded_from_joblib":True
     }
     return reloaded,metrics,df
