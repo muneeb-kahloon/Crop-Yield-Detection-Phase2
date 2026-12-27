@@ -97,8 +97,14 @@ elif page == "Phase 1":
         c.metric("Corrupted images skipped", report["corrupted_images"])
         chart = PROCESSED_ROOT / "class_distribution.png"
         grid = PROCESSED_ROOT / "sample_images_grid.png"
-        if chart.exists(): st.image(str(chart), caption="PlantVillage class distribution", use_container_width=True)
-        if grid.exists(): st.image(str(grid), caption="Sample images by class", use_container_width=True)
+        if chart.exists():
+            st.image(str(chart), caption="PlantVillage class distribution", use_container_width=True)
+        else:
+            st.bar_chart(pd.read_csv(PROCESSED_ROOT / "class_distribution.csv").set_index("Class_Name")["Image_Count"])
+        if grid.exists():
+            st.image(str(grid), caption="Sample images by class", use_container_width=True)
+        else:
+            st.info("Sample-image grid is unavailable in this runtime; the cleaned images are still ready for training.")
         csv = PROCESSED_ROOT / "class_distribution.csv"
         if csv.exists():
             st.dataframe(pd.read_csv(csv), use_container_width=True, hide_index=True)
@@ -131,8 +137,24 @@ elif page == "Phase 2":
             a, b = st.columns(2)
             a.metric("Training accuracy", f'{metrics["final_training_accuracy"]:.2%}')
             b.metric("Validation accuracy", f'{metrics["final_validation_accuracy"]:.2%}')
-            curve = Path(metrics["training_curves"])
-            if curve.exists(): st.image(str(curve), caption="Training and validation curves", use_container_width=True)
+            curve_value = metrics.get("training_curves")
+            curve = Path(curve_value) if curve_value else None
+            if curve is not None and curve.exists():
+                st.image(str(curve), caption="Training and validation curves", use_container_width=True)
+            elif metrics.get("history"):
+                history = metrics["history"]
+                accuracy_data = pd.DataFrame({
+                    "Training accuracy": history.get("accuracy", []),
+                    "Validation accuracy": history.get("val_accuracy", [])
+                }, index=range(1, len(history.get("accuracy", [])) + 1))
+                loss_data = pd.DataFrame({
+                    "Training loss": history.get("loss", []),
+                    "Validation loss": history.get("val_loss", [])
+                }, index=range(1, len(history.get("loss", [])) + 1))
+                st.caption("Accuracy by epoch")
+                st.line_chart(accuracy_data)
+                st.caption("Loss by epoch")
+                st.line_chart(loss_data)
             st.caption("Validation accuracy is not a guarantee of real-world disease-diagnosis accuracy.")
         st.divider()
         st.markdown("#### Step 2 — Predict a leaf image")
